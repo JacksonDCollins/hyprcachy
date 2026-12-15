@@ -291,9 +291,13 @@ script=https://raw.githubusercontent.com/JacksonDCollins/hyprcachy/refs/heads/ma
 and runs its installer. The installer retains the source tree in `~/hyprcachy`;
 this archive has no Git metadata. Subsequent setup/updates use those local files,
 not another Hyprcachy download.
-Internet access is required; download failures stop execution. Installation mode,
-region selection and confirmation remain interactive; automatic launch does not
-authorize disk erasure. No script needs to be embedded in the ISO.
+Internet access is required. During the CachyOS repository upgrade, the installer
+stages downloads before applying the upgrade. If staging fails, it retries up to
+three attempts, then lets you reconnect from another live console and retry
+without repartitioning. This works only while the installer is running: there is
+no resume after exit or reboot, and failed package transactions are not retried.
+Installation mode, region selection and confirmation remain interactive;
+automatic launch does not authorize disk erasure. No script needs to be embedded in the ISO.
 For a persistent ISO edit, change only the existing entry's options in both the
 ISO filesystem and its embedded EFI boot image; retain the normal menu defaults.
 

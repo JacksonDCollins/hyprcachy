@@ -245,6 +245,22 @@ download_file() {
         --connect-timeout 15 --max-time 60 "$@" --output "$destination" -- "$url"
 }
 
+retry_download() {
+    local attempt answer
+    while :; do
+        for attempt in 1 2 3; do
+            if "$@"; then return 0; fi
+            if (( attempt < 3 )); then
+                printf 'Download preparation failed (attempt %s/3); retrying in 5 seconds.\n' "$attempt" >&2
+                sleep 5
+            fi
+        done
+        printf 'If the connection dropped, reconnect from another live console (Ctrl+Alt+F2), then return here.\n' >&2
+        read -r -p 'Press Enter to retry downloads, or type q to abort: ' answer </dev/tty || return 1
+        [[ -z $answer ]] || return 1
+    done
+}
+
 write_keyboard_environment() {
     local destination=$1 layout=$2 model=$3 variant=$4 options=$5
     {
@@ -291,9 +307,15 @@ network_preflight() {
             }
             next
         }
+        $1 == "pacman" && $2 == "-Syu" && NF == 2 {
+            upgrade++
+            print "    retry_download pacman -Syu --downloadonly --noconfirm"
+            print "    pacman -Su"
+            next
+        }
         {print}
-        END {exit (bad || received != 1 || signed != 1)}' "$script" > "$script.cached-key"; then
-        die "CachyOS key bootstrap changed; review its key identity/commands before installing."
+        END {exit (bad || received != 1 || signed != 1 || upgrade != 1)}' "$script" > "$script.cached-key"; then
+        die "CachyOS repo script changed; review the key bootstrap and upgrade command before installing."
     fi
     chmod --reference="$script" "$script.cached-key"
     mv -- "$script.cached-key" "$script"
@@ -590,8 +612,10 @@ write_keyboard_environment /mnt/etc/environment.d/60-keyboard.conf \
 stage 'Configuring CachyOS repositories and signing keys'
 cp -a -- "$NETWORK_DIR/cachyos-repo" /mnt/root/
 cp -- "$NETWORK_DIR/cachyos-key.asc" /mnt/root/cachyos-key.asc
-arch-chroot /mnt /usr/bin/bash -c \
-    'cd /root/cachyos-repo && ./cachyos-repo.sh --install' < <(yes || [[ $? == 141 ]])
+# Pass the download retry function into the chroot without changing pacman's configuration.
+arch-chroot /mnt /usr/bin/bash -c "$(declare -f retry_download)
+    export -f retry_download
+    cd /root/cachyos-repo && ./cachyos-repo.sh --install" < <(yes || [[ $? == 141 ]])
 rm -rf /mnt/root/cachyos-repo /mnt/root/cachyos-key.asc
 
 stage 'Installing CachyOS kernel and boot integration'
