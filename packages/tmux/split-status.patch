@@ -1,8 +1,24 @@
 diff --git a/cmd-display-menu.c b/cmd-display-menu.c
-index 0600c61..90f0306 100644
 --- a/cmd-display-menu.c
 +++ b/cmd-display-menu.c
-@@ -137,10 +137,7 @@ cmd_display_menu_get_popup_pos(struct client *tc, struct cmdq_item *item,
+@@ -102,15 +102,7 @@ cmd_display_menu_set_mouse_pos(struct client *tc, struct mouse_event *m,
+ 	tty_window_offset(&tc->tty, &ox, &oy, &sx, &sy);
+ 
+ 	*mouse_x = m->x + ox;
+-	if (m->statusat == 0) {
+-		if (m->y >= m->statuslines)
+-			*mouse_y = m->y - m->statuslines + oy;
+-		else
+-			*mouse_y = oy;
+-	} else if (m->statusat > 0 && m->y >= (u_int)m->statusat)
+-		*mouse_y = oy + sy - 1;
+-	else
+-		*mouse_y = m->y + oy;
++	*mouse_y = cmd_mouse_y(m, m->y) + oy;
+ 	format_add(ft, "popup_mouse_x", "%ld", *mouse_x);
+ 	format_add(ft, "popup_mouse_y", "%ld", *mouse_y);
+ }
+@@ -161,10 +153,7 @@ cmd_display_menu_get_popup_pos(struct client *tc, struct cmdq_item *item,
  	top = status_at_line(tc);
  	if (top != -1) {
  		lines = status_line_size(tc);
@@ -14,7 +30,7 @@ index 0600c61..90f0306 100644
  		position = options_get_number(s->options, "status-position");
  
  		for (line = 0; line < lines; line++) {
-@@ -158,20 +155,21 @@ cmd_display_menu_get_popup_pos(struct client *tc, struct cmdq_item *item,
+@@ -182,20 +171,21 @@ cmd_display_menu_get_popup_pos(struct client *tc, struct cmdq_item *item,
  		if (sr != NULL) {
  			format_add(ft, "popup_window_status_line_x", "%u",
  			    sr->start);
@@ -41,24 +57,6 @@ index 0600c61..90f0306 100644
  		}
  	} else
  		top = 0;
-@@ -314,16 +312,7 @@ cmd_display_menu_get_menu_pos(struct client *tc, struct cmdq_item *item,
- 	ft = format_create_from_target(item);
- 	if (event->m.valid) {
- 		mouse_x = event->m.x + ox;
--		if (event->m.statusat == 0) {
--			if (event->m.y >= event->m.statuslines)
--				mouse_y = event->m.y - event->m.statuslines + oy;
--			else
--				mouse_y = oy;
--		} else if (event->m.statusat > 0 &&
--		    event->m.y >= (u_int)event->m.statusat) {
--			mouse_y = oy + sy - 1;
--		} else
--			mouse_y = event->m.y + oy;
-+		mouse_y = cmd_mouse_y(&event->m, event->m.y) + oy;
- 		format_add(ft, "popup_mouse_x", "%ld", mouse_x);
- 		format_add(ft, "popup_mouse_y", "%ld", mouse_y);
- 	}
 diff --git a/cmd-join-pane.c b/cmd-join-pane.c
 index a657a32..7686b7a 100644
 --- a/cmd-join-pane.c

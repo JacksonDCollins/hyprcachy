@@ -25,7 +25,7 @@ prerequisites (including the guard's required version) stop the command.
 Use `./update-native.sh` to prepare a full system upgrade together with all three
 local packages, then reboot. It builds against the incoming tmux archive before
 installing the complete frozen upgrade in one guarded transaction; it does not
-try the 3.8 patch against an installed 3.7 tmux first. This coordinated command also installs window-session if absent;
+try the 3.8a patch against an older installed tmux first. This coordinated command also installs window-session if absent;
 it is not a tmux-only install.
 Install missing distribution prerequisites through your normal full system update.
 
@@ -87,8 +87,8 @@ native dependency, that component, or the guard changes. It remains compile-only
 staging cleanup are shared; there is no daemon, timer or second host transaction
 for tmux updates. Existing tmux servers are never restarted by these hooks.
 
-The patch targets tmux 3.8's redraw and prompt APIs; the old 3.7c patch is not
-retained. The build checks split-status rendering and pane origin using private
+The patch targets tmux 3.8a, including its shared menu/popup mouse-position
+helper. Older patch variants are not retained. The build checks split-status rendering and pane origin using private
 servers; these bounded checks are not an exhaustive tmux regression suite.
 
 Routine compatible updates are automatic, **not automatic patch repair**. A
